@@ -285,13 +285,13 @@ t1, t2, t3, t4, t5 = st.tabs(["Dashboard", "Data", "Prediksi AI", "Laporan", "Gr
 
 with t1:
     df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce")
-df_valid = df.dropna(subset=["tanggal"])
-latest = df_valid.sort_values("tanggal").groupby("lokasi").tail(1)
+    df_valid = df.dropna(subset=["tanggal"])
+    latest = df_valid.sort_values("tanggal").groupby("lokasi").tail(1)
     c = st.columns(4)
     c[0].metric("Lokasi terpantau", df["lokasi"].nunique())
     c[1].metric("Rata-rata kelembapan", f"{df['kelembapan'].mean():.1f}%")
     c[2].metric("Rata-rata pH", f"{df['ph'].mean():.2f}")
-    c[3].metric("Lokasi kritis (terbaru)", int((latest["status"] == "Kritis").sum()))
+    c[3].metric("Lokasi kritis (terbaru)", int((latest["status"] == "Kritis").sum())))
 
     st.markdown("<div class='section-card'><div class='section-heading'>Tren kelembapan tanah</div>", unsafe_allow_html=True)
     trend_df = (
