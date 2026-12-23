@@ -284,7 +284,9 @@ st.markdown(
 t1, t2, t3, t4, t5 = st.tabs(["Dashboard", "Data", "Prediksi AI", "Laporan", "Green Metrics"])
 
 with t1:
-    latest = df.sort_values("tanggal").groupby("lokasi").tail(1)
+    df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce")
+df_valid = df.dropna(subset=["tanggal"])
+latest = df_valid.sort_values("tanggal").groupby("lokasi").tail(1)
     c = st.columns(4)
     c[0].metric("Lokasi terpantau", df["lokasi"].nunique())
     c[1].metric("Rata-rata kelembapan", f"{df['kelembapan'].mean():.1f}%")
