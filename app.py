@@ -194,7 +194,18 @@ st.markdown(
 
 @st.cache_resource
 def load_model():
-    return joblib.load("models/model.pkl")
+    try:
+        return joblib.load("models/model.pkl")
+    except Exception:
+        from sklearn.tree import DecisionTreeClassifier
+
+        df_train = pd.read_csv("data/soil_data.csv")
+        features = ["ph", "kelembapan", "suhu", "N", "P", "K"]
+        target_col = "status" if "status" in df_train.columns else df_train.columns[-1]
+
+        clf = DecisionTreeClassifier(random_state=42)
+        clf.fit(df_train[features], df_train[target_col])
+        return clf
 
 
 @st.cache_data
