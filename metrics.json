@@ -1,0 +1,16 @@
+{
+  "DecisionTree": {
+    "akurasi": 0.9,
+    "waktu_training_detik": 0.036,
+    "inferensi_ms_per_sampel": 0.0205,
+    "ukuran_model_kb": 2.9
+  },
+  "RandomForest": {
+    "akurasi": 0.8967,
+    "waktu_training_detik": 0.31,
+    "inferensi_ms_per_sampel": 0.0438,
+    "ukuran_model_kb": 112.3
+  },
+  "emisi_training_kgCO2e": 1.3888862659045668e-06,
+  "model_terpilih": "DecisionTree"
+}
