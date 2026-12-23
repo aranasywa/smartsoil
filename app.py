@@ -210,7 +210,9 @@ def load_model():
 
 @st.cache_data
 def load_data():
-    return pd.read_csv("data/soil_data.csv")
+    data = pd.read_csv("data/soil_data.csv")
+    data["tanggal"] = pd.to_datetime(data["tanggal"], errors="coerce")
+    return data
 
 
 def rekomendasi(r):
@@ -262,6 +264,7 @@ model = load_model()
 if "df" not in st.session_state:
     st.session_state.df = load_data().copy()
 df = st.session_state.df
+df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce")
 
 
 def classify(d):
@@ -284,18 +287,17 @@ st.markdown(
 t1, t2, t3, t4, t5 = st.tabs(["Dashboard", "Data", "Prediksi AI", "Laporan", "Green Metrics"])
 
 with t1:
-    df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce")
     df_valid = df.dropna(subset=["tanggal"])
     latest = df_valid.sort_values("tanggal").groupby("lokasi").tail(1)
     c = st.columns(4)
     c[0].metric("Lokasi terpantau", df["lokasi"].nunique())
     c[1].metric("Rata-rata kelembapan", f"{df['kelembapan'].mean():.1f}%")
     c[2].metric("Rata-rata pH", f"{df['ph'].mean():.2f}")
-    c[3].metric("Lokasi kritis (terbaru)", int((latest["status"] == "Kritis").sum())))
+    c[3].metric("Lokasi kritis (terbaru)", int((latest["status"] == "Kritis").sum()))
 
     st.markdown("<div class='section-card'><div class='section-heading'>Tren kelembapan tanah</div>", unsafe_allow_html=True)
     trend_df = (
-        df.groupby(["tanggal", "lokasi"], as_index=False)["kelembapan"]
+        df_valid.groupby(["tanggal", "lokasi"], as_index=False)["kelembapan"]
         .mean()
         .sort_values("tanggal")
     )
@@ -357,7 +359,18 @@ with t2:
         k = c[3].number_input("K", 0.0, 200.0, 50.0)
         if st.form_submit_button("Simpan"):
             row = pd.DataFrame(
-                [{"tanggal": tgl, "lokasi": lok, "ph": ph, "kelembapan": kel, "suhu": su, "N": n, "P": p, "K": k}]
+                [
+                    {
+                        "tanggal": pd.to_datetime(tgl),
+                        "lokasi": lok,
+                        "ph": ph,
+                        "kelembapan": kel,
+                        "suhu": su,
+                        "N": n,
+                        "P": p,
+                        "K": k,
+                    }
+                ]
             )
             row["status"] = classify(row)
             st.session_state.df = pd.concat([df, row], ignore_index=True)
@@ -366,13 +379,14 @@ with t2:
     up = st.file_uploader("Atau unggah CSV (kolom: tanggal, lokasi, ph, kelembapan, suhu, N, P, K)", type="csv")
     if up and st.button("Impor CSV"):
         new = pd.read_csv(up)
+        new["tanggal"] = pd.to_datetime(new["tanggal"], errors="coerce")
         new["status"] = classify(new)
         st.session_state.df = pd.concat([df, new], ignore_index=True)
         st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
 
     st.markdown("<div class='section-card'><div class='section-heading'>Dataset pengukuran tanah</div>", unsafe_allow_html=True)
-    st.dataframe(df.sort_values("tanggal", ascending=False), use_container_width=True)
+    st.dataframe(df.sort_values("tanggal", ascending=False, na_position="last"), use_container_width=True)
     if st.button("Reset ke data demo"):
         st.session_state.df = load_data().copy()
         st.rerun()
@@ -414,7 +428,8 @@ with t3:
 
 with t4:
     st.markdown("<div class='section-card'><div class='section-heading'>Laporan ringkasan</div>", unsafe_allow_html=True)
-    latest = df.sort_values("tanggal").groupby("lokasi").tail(1).copy()
+    df_valid = df.dropna(subset=["tanggal"])
+    latest = df_valid.sort_values("tanggal").groupby("lokasi").tail(1).copy()
     latest["rekomendasi"] = latest.apply(lambda x: " ".join(rekomendasi(x)), axis=1)
     st.dataframe(latest[["lokasi", "tanggal", "status", "ph", "kelembapan", "rekomendasi"]], use_container_width=True)
     st.download_button("Unduh laporan (CSV)", latest.to_csv(index=False).encode(), "laporan_tanah.csv", "text/csv")
